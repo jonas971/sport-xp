@@ -161,6 +161,33 @@ class Bridge(private val a: MainActivity) {
         a.runOnUiThread { DemoDialog.show(a, url, title) }
     }
 
+    /** Change l'icône de l'appli selon le coach choisi (une entrée « activity-alias » par coach). */
+    @JavascriptInterface
+    fun setIcon(kind: String) {
+        val aliases = mapOf("koala" to "LauncherKoala", "gorilla" to "LauncherGorilla", "kangaroo" to "LauncherKangaroo")
+        val target = aliases[kind] ?: return
+        val prefs = a.getSharedPreferences("sportxp_native", Context.MODE_PRIVATE)
+        if (prefs.getString("icon", "koala") == kind) return
+        val pm = a.packageManager
+        try {
+            // on active d'abord la nouvelle icône, puis on désactive les autres
+            pm.setComponentEnabledSetting(
+                ComponentName(a, "${a.packageName}.$target"),
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP
+            )
+            for ((k, name) in aliases) {
+                if (k == kind) continue
+                pm.setComponentEnabledSetting(
+                    ComponentName(a, "${a.packageName}.$name"),
+                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP
+                )
+            }
+            prefs.edit().putString("icon", kind).apply()
+        } catch (e: Exception) {
+            // si le lanceur refuse, on garde l'icône actuelle
+        }
+    }
+
     @JavascriptInterface
     fun setLightStatus(light: Boolean) {
         a.runOnUiThread {
